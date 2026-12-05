@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v590';
+const APP_VERSION='v591';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -2334,9 +2334,9 @@ function supplierRecipeImpactRows(records){
 function supplierDreMonthlyRows(){
  const groups=new Map();
  for(const x of state.dreRecords||[]){
-  const category=String(x.category||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase();
+  const category=String(x.category||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   if(x.type!=='expense'||!/(proveedor|supplier|vendor)/.test(category))continue;
-  const date=String(x.date||'').slice(0,10),period=dreImportPeriod(x)||date.slice(0,7);if(!/^\\d{4}-\\d{2}$/.test(period))continue;
+  const date=String(x.date||'').slice(0,10),period=dreImportPeriod(x)||date.slice(0,7);if(!/^\d{4}-\d{2}$/.test(period))continue;
   const supplier=String(x.description||'Proveedor sin nombre').trim()||'Proveedor sin nombre',key=period+'|'+supplier;
   const row=groups.get(key)||{period,supplier,count:0,total:0};row.count++;row.total+=Number(x.amount||0);groups.set(key,row);
  }
