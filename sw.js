@@ -1,6 +1,6 @@
 // Pages deployment refresh for the Shift4 period importer.
-const CACHE='lrx-2026-12-05-generic-ingredient-costs-v36';
-const VERSION='2026-12-05-generic-ingredient-costs-v36';
+const CACHE='lrx-2026-12-05-generic-ingredient-costs-v37';
+const VERSION='2026-12-05-generic-ingredient-costs-v37';
 const ASSETS=[
   './','./index.html',`./styles.css?v=${VERSION}`,
   `./app.js?v=${VERSION}`,`./purchase-engine.js?v=${VERSION}`,`./catalog-controls.js?v=${VERSION}`,`./cloudflare-sync.js?v=${VERSION}`,
