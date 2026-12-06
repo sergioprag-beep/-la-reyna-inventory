@@ -7,10 +7,9 @@ cp index.html styles.css app.js purchase-engine.js catalog-controls.js cloudflar
 
 # The current production app already contains the migrated modules. The legacy
 # patch pipeline below targets an older app.js and aborts on newer source.
-if grep -Fq "const APP_VERSION='v591';" dist/app.js \
-  && grep -Fq 'function repairDuplicateDreImports(state)' dist/cloudflare-sync.js \
-  && grep -Fq '2026-12-05-supplier-dre-history-v35' dist/index.html \
-  && grep -Fq '2026-12-05-supplier-dre-history-v35' dist/sw.js; then
+if grep -Fq 'genericEffectiveProduct' dist/app.js \
+  && grep -Fq 'genericIngredientName' dist/app.js \
+  && grep -Fq 'function repairDuplicateDreImports(state)' dist/cloudflare-sync.js; then
   mkdir -p dist/assets
   cp -R assets/utensils dist/assets/
   echo "Built the current production source directly; skipped obsolete migration patches."
