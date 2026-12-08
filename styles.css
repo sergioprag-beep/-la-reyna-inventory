@@ -392,3 +392,35 @@ main{margin-left:210px;width:calc(100% - 210px);background:var(--lrx-bg)}
 #modalBox .sale-item-price{grid-area:price}
 #modalBox .sale-item-remove{grid-area:remove}
 #modalBox .sale-product-suggestions{grid-area:suggestions}
+
+/* Global supplier-price view: keep comparisons readable without opening every item. */
+.supplier-global-overview .dash-panel-head{align-items:flex-end;gap:14px}
+.supplier-global-overview .dash-panel-head>div{min-width:0;flex:1}
+.supplier-global-overview .dash-panel-head .input{width:min(100%,320px);flex:0 1 320px}
+.supplier-global-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.supplier-global-charts>.card{min-width:0;margin:0;padding:14px}
+.supplier-chart-row{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(70px,1fr) 58px;gap:10px;align-items:center;margin:10px 0;font-size:12px}
+.supplier-chart-label{min-width:0;display:grid;gap:3px}
+.supplier-chart-label b,.supplier-chart-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.supplier-chart-label span{color:var(--muted)}
+.supplier-chart-track{height:9px;border-radius:99px;background:#edf1f5;overflow:hidden}
+.supplier-chart-track i{display:block;height:100%;border-radius:inherit;background:#d91668}
+.supplier-chart-track.down i{background:#198754}
+.supplier-chart-row>strong{text-align:right;font-variant-numeric:tabular-nums}
+.supplier-global-table{max-height:70vh;overflow:auto;margin-top:12px}
+#supplierPriceMatrix{min-width:1050px}
+#supplierPriceMatrix thead th{position:sticky;top:0;z-index:2;background:#f7f8fa}
+#supplierPriceMatrix tbody tr[hidden]{display:none}
+#supplierPriceMatrix td{vertical-align:top}
+#supplierPriceMatrix td:first-child{min-width:150px}
+#supplierPriceMatrix td:first-child small{display:block;color:var(--muted);margin-top:4px}
+.supplier-price-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 6px;padding:5px 8px;margin:0 4px 4px 0;border:1px solid var(--line);border-radius:9px;white-space:nowrap;font-size:12px}
+.supplier-price-chip small{color:var(--muted)}
+.supplier-global-overview>summary,.module-page details.card>summary{cursor:pointer;padding:8px 0}
+@media(max-width:760px){
+ .supplier-global-overview .dash-panel-head{align-items:stretch;flex-direction:column}
+ .supplier-global-overview .dash-panel-head .input{width:100%;flex:auto}
+ .supplier-global-charts{grid-template-columns:minmax(0,1fr)}
+ .supplier-chart-row{grid-template-columns:minmax(105px,1fr) minmax(52px,.65fr) 50px;gap:6px;font-size:11px}
+ .supplier-global-table{max-height:65vh}
+}
