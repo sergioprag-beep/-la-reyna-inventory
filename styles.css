@@ -465,3 +465,6 @@ main{margin-left:210px;width:calc(100% - 210px);background:var(--lrx-bg)}
 }
 .supplier-data-explanation{display:grid;gap:5px;margin:12px 0;padding:12px 14px;border-left:4px solid #d91668;border-radius:8px;background:#fbf7f9;font-size:13px;line-height:1.45;}
 .supplier-data-explanation small{color:var(--muted);font-size:12px;}
+.supplier-price-review{display:grid;gap:5px;margin:10px 0;padding:9px 11px;border-left:3px solid #d18a00;border-radius:7px;background:#fff8e8;color:#654c14;font-size:12px;line-height:1.45;}
+.supplier-price-review span{overflow-wrap:anywhere;}
+.supplier-review-badge{background:#fff1d2;color:#795500;}
