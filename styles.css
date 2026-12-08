@@ -463,3 +463,5 @@ main{margin-left:210px;width:calc(100% - 210px);background:var(--lrx-bg)}
  .supplier-dre-monthly>summary{align-items:flex-start;flex-wrap:wrap;}
  .supplier-dre-monthly>summary .muted{margin-left:0;text-align:left;width:100%;}
 }
+.supplier-data-explanation{display:grid;gap:5px;margin:12px 0;padding:12px 14px;border-left:4px solid #d91668;border-radius:8px;background:#fbf7f9;font-size:13px;line-height:1.45;}
+.supplier-data-explanation small{color:var(--muted);font-size:12px;}
