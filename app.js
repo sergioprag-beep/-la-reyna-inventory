@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v619';
+const APP_VERSION='v620';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -4620,22 +4620,28 @@ window.LRXGetSharedState=getSharedState;window.LRXApplySharedState=applySharedSt
     throw Error('Conversión no disponible entre '+from+' y '+to);
   }
   function unitCost(product){
-    // SUP stores `cost` as the purchase cost PER purchase unit (e.g. $2.39/lb),
-    // while `price` is the price of the full pack (e.g. $95.60 for 40 lb).
-    // Never divide `cost` by packQty again.
     const packQty=Number(product.packQty??1);
     const purchaseUnit=norm(product.unit||'unit');
     const standard=norm(product.standardUnit||purchaseUnit);
+    // Saved final costs are already normalized and include yield. Return them
+    // directly so recipes do not lose priced catalog products or apply waste twice.
+    const finalCost=Number(product.finalCost??product.usableCost??0);
+    if(Number.isFinite(finalCost)&&finalCost>0)return finalCost;
+    const preMerma=Number(product.preMermaUnitCost??product.standardUnitCost??0);
+    if(Number.isFinite(preMerma)&&preMerma>0){
+      const y=Number(product.yieldFactor);
+      return Number.isFinite(y)&&y>0&&y<=1?preMerma/y:preMerma;
+    }
     let costPerPurchaseUnit=Number(product.cost);
     if(!Number.isFinite(costPerPurchaseUnit)||costPerPurchaseUnit<=0){
-      const packPrice=Number(product.price||0);
-      if(!Number.isFinite(packPrice)||packQty<=0)return 0;
+      const packPrice=Number(product.packPrice??product.purchasePrice??product.price??0);
+      if(!Number.isFinite(packPrice)||packPrice<=0||packQty<=0)return 0;
       costPerPurchaseUnit=packPrice/packQty;
     }
     let cost;
     try{cost=convert(1,purchaseUnit,standard,product.density)*costPerPurchaseUnit}catch(e){cost=costPerPurchaseUnit;}
     const y=Number(product.yieldFactor);
-    if(Number.isFinite(y)&&y>0&&y<=1) cost=cost/y;
+    if(Number.isFinite(y)&&y>0&&y<=1)cost=cost/y;
     return cost;
   }
   function lineCost(product,qty,unit){
