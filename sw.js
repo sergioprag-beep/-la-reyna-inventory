@@ -1,5 +1,5 @@
 // Pages deployment refresh for the Shift4 period importer.
-const CACHE='lrx-2026-12-09-search-stability-v2';
+const CACHE='lrx-2026-12-09-page-load-recovery-v3';
 const VERSION='2026-12-09-search-stability-v1';
 const ASSETS=[
   './','./index.html',`./styles.css?v=${VERSION}`,

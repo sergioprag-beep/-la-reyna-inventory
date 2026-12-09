@@ -5,6 +5,17 @@ rm -rf dist
 mkdir -p dist
 cp index.html styles.css app.js nav-autoclose.js purchase-engine.js catalog-controls.js cloudflare-sync.js ui-translation-extra.js recipe-price-mobile.js sw.js master.json manifest.webmanifest hero-food.jpg hero-bar.jpg LRX-LOGO-PLANTILLAS.png LRX-LOGO-IMPRESION-TRANSPARENTE.png dist/
 
+# Current source is already migrated; skip the legacy patch pipeline, which
+# targets an older app.js and otherwise aborts production builds.
+if grep -Fq 'genericEffectiveProduct' dist/app.js \
+  && grep -Fq 'genericIngredientName' dist/app.js \
+  && grep -Fq 'function repairDuplicateDreImports(state)' dist/cloudflare-sync.js; then
+  mkdir -p dist/assets
+  cp -R assets/utensils dist/assets/
+  echo "Built current production source; skipped obsolete migration patches."
+  exit 0
+fi
+
 # The current production app already contains the migrated modules. The legacy
 # patch pipeline below targets an older app.js and aborts on newer source.
 if grep -Fq 'genericEffectiveProduct' dist/app.js \
