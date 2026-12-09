@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v627';
+const APP_VERSION='v628';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -2059,6 +2059,14 @@ function recipeCostDetail(r,stack=[]){
    const genericUnit=product.genericIngredientUnit||product.standardUnit||product.unit||'unit';
    const genericCost=Number(genericLatestPurchaseCost(product)||product.genericCurrentUnitCost||0);
    const fallbackUnitCost=genericCost>0?genericCost:Number(window.LRXCost.unitCost(product)||0);
+   const foodMeasureGrams={'pink himalayan salt':6,'sal rosa himalayan':6,'granulate garlic':3.2,'pounder garlic':3.2,'spice pepper white ground':2.4,'spice oregano leaves whole':1};
+   const gramsPerTsp=foodMeasureGrams[ingredientKey]||foodMeasureGrams[genericNormalizedName(name)]||0;
+   const unitKey=window.LRXCost.normalizeUnit(genericUnit),sourceKey=window.LRXCost.normalizeUnit(sourceUnit);
+   const spoonsPerUnit={tsp:1,teaspoon:1,teaspoons:1,tbsp:3,tablespoon:3,tablespoons:3,cup:48,ml:1/4.92892159375,l:1000/4.92892159375,floz:29.5735295625/4.92892159375};
+   if(gramsPerTsp>0&&['oz','g','lb','kg'].includes(unitKey)&&spoonsPerUnit[sourceKey]){
+    const tspQty=qty*spoonsPerUnit[sourceKey],massQty=tspQty*gramsPerTsp,convertedMass=unitKey==='oz'?massQty/28.349523125:unitKey==='lb'?massQty/453.59237:unitKey==='kg'?massQty/1000:massQty,c=convertedMass*fallbackUnitCost;
+    if(Number.isFinite(c)&&c>0){total+=c;lines.push({...item,productId:product.id,cost:c,missing:false,costBasis:'STANDARD_SPOON_TO_GENERIC_WEIGHT'});continue}
+   }
    try{const converted=window.LRXCost.convert(qty,sourceUnit,genericUnit,density),c=converted*fallbackUnitCost;if(Number.isFinite(c)&&c>0){total+=c;lines.push({...item,productId:product.id,cost:c,missing:false,costBasis:'GENERIC_UNIT'});continue}}catch(e){}
   }
   if(!recipePrepLookupCache)recipePrepLookupCache=[...(state.preps||[]),...(state.barPreps||[]),...effectiveMaster('preps')];
