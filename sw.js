@@ -1,4 +1,3 @@
-Warning: fs was declared with const; use let for reassignable variables.
 // Pages deployment refresh for the Shift4 period importer.
 const CACHE='lrx-2026-12-09-add-row-first-v1';
 const VERSION='2026-12-09-add-row-first-v1';

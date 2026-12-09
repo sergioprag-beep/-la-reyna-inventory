@@ -1,4 +1,3 @@
-Warning: fs was declared with const; use let for reassignable variables.
 (()=>{'use strict';
 const APP_VERSION='v610';
 const KEY='lrx_state_v140';
