@@ -1,6 +1,7 @@
+Warning: fs was declared with const; use let for reassignable variables.
 // Pages deployment refresh for the Shift4 period importer.
-const CACHE='lrx-2026-12-06-generic-costs-v44';
-const VERSION='2026-12-06-generic-costs-v44';
+const CACHE='lrx-2026-12-09-add-row-first-v1';
+const VERSION='2026-12-09-add-row-first-v1';
 const ASSETS=[
   './','./index.html',`./styles.css?v=${VERSION}`,
   `./app.js?v=${VERSION}`,`./purchase-engine.js?v=${VERSION}`,`./catalog-controls.js?v=${VERSION}`,`./cloudflare-sync.js?v=${VERSION}`,
