@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v623';
+const APP_VERSION='v624';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -4555,7 +4555,7 @@ function globalSearchTarget(query){
  return candidates.map(c=>{const rows=c.rows.filter(row=>searchMatches(row,query)),exact=rows.filter(row=>[row?.name,row?.product,row?.supplier,row?.invoiceNumber,row?.code].some(x=>normMaster(x)===normMaster(query))).length,name=rows.filter(row=>terms.every(term=>normMaster(row?.name||row?.product||'').includes(term))).length;return{...c,count:rows.length,exact,name}}).filter(x=>x.count).sort((a,b)=>b.exact-a.exact||b.name-a.name||b.count-a.count)[0]||null;
 }
 function repairSalsaChunkyDuplicateIngredients(){
- const normName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const normName=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const targets=new Set(['pink himalayan salt','sal rosa himalayan','granulate garlic','pounder garlic']);
  const rows=[...(state.preps||[]),...(state.recipes||[]),...Object.values(state.masterOverrides?.recipes||{})],seenRows=new Set(),snapshot=JSON.stringify(state);let removed=0;
  for(const recipe of rows){
