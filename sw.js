@@ -1,58 +1,1 @@
-// Pages deployment refresh for the Shift4 period importer.
-const CACHE='lrx-2026-12-09-appmenu-autoclose-v1';
-const VERSION='2026-12-09-appmenu-autoclose-v1';
-const ASSETS=[
-  './','./index.html',`./styles.css?v=${VERSION}`,
-  `./app.js?v=${VERSION}`,`./purchase-engine.js?v=${VERSION}`,`./catalog-controls.js?v=${VERSION}`,`./cloudflare-sync.js?v=${VERSION}`,
-  './manifest.webmanifest','./hero-food.jpg','./hero-bar.jpg','./LRX-LOGO-PLANTILLAS.png',
-  './LRX-LOGO-LOCKUP-BRANDSAFE.svg','./LRX-LOGO-IMPRESION.jpeg','./LRX-LOGO-IMPRESION-TRANSPARENTE.png',
-  `./master.json?v=${VERSION}`
-];
-
-self.addEventListener('install',event=>{
-  event.waitUntil((async()=>{
-    const cache=await caches.open(CACHE);
-    await Promise.allSettled(ASSETS.map(async asset=>{
-      try{const response=await fetch(asset,{cache:'reload'});if(response.ok)await cache.put(asset,response)}catch(error){console.warn('LRX precache skipped',asset,error)}
-    }));
-    await self.skipWaiting();
-  })());
-});
-
-self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('lrx-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
-});
-
-self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET')return;
-  const url=new URL(event.request.url);
-  if(url.origin!==self.location.origin)return;
-  // API responses are mutable shared state. Never serve them from Cache Storage:
-  // a cached revisionOnly response can hide newer writes from other devices.
-  if(url.pathname==='/api'||url.pathname.startsWith('/api/')){
-    event.respondWith(fetch(event.request,{cache:'no-store'}).catch(()=>new Response(JSON.stringify({error:'Servicio de sincronizaciÃ³n no disponible'}),{status:503,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}})));
-    return;
-  }
-  const critical=['/index.html','/app.js','/catalog-controls.js','/purchase-engine.js','/cloudflare-sync.js','/master.json','/styles.css','/sw.js'].some(path=>url.pathname.endsWith(path));
-  if(critical||event.request.mode==='navigate'){
-    event.respondWith((async()=>{
-      try{
-        const response=await fetch(event.request,{cache:'no-store'});
-        if(response.ok){const cache=await caches.open(CACHE);await cache.put(event.request,response.clone())}
-        return response;
-      }catch(error){
-        const cached=await caches.match(event.request)||await caches.match('./index.html');
-        if(cached)return cached;
-        return new Response('LRX no estÃ¡ disponible sin conexiÃ³n.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
-      }
-    })());
-    return;
-  }
-  event.respondWith((async()=>{
-    const cached=await caches.match(event.request);
-    if(cached)return cached;
-    try{const response=await fetch(event.request);if(response.ok){const cache=await caches.open(CACHE);cache.put(event.request,response.clone()).catch(()=>{})}return response}
-    catch(error){return await caches.match('./index.html')||new Response('',{status:503})}
-  })());
-});
-
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×MøN‹Z–‹­¦ëeŠw¬Ô¼¼A…•Ì‘•Á±½åµ•¹ÐÉ•™É•Í ™½ÈÑ¡”M¡¥™ÐÐÁ•É¥½¥µÁ½ÉÑ•È¸)½¹ÍÐ!ô±Éà´ÈÀÈØ´ÄÈ´Àäµ…ÁÁµ•¹Ôµ…ÕÑ½±½Í”µØÄœì)½¹ÍÐYIM%=8ôœÈÀÈØ´ÄÈ´Àäµ…ÁÁµ•¹Ôµ…ÕÑ½±½Í”µØÄœì)½¹ÍÐMMQLõl(€€œ¸¼œ°œ¸½¥¹‘•à¹¡Ñµ°œ±€¸½ÍÑå±•Ì¹ÍÌýØô‘íYIM%=9õ€°(€€¸½…ÁÀ¹©ÌýØô‘íYIM%=9õ€±€¸½¹…Øµ…ÕÑ½±½Í”¹©ÌýØô‘íYIM%=9õ€±€¸½ÁÕÉ¡…Í”µ•¹¥¹”¹©ÌýØô‘íYIM%=9õ€±€¸½…Ñ…±½œµ½¹ÑÉ½±Ì¹©ÌýØô‘íYIM%=9õ€±€¸½±½Õ‘™±…É”µÍå¹Œ¹©ÌýØô‘íYIM%=9õ€°(€€œ¸½µ…¹¥™•ÍÐ¹Ý•‰µ…¹¥™•ÍÐœ°œ¸½¡•É¼µ™½½¹©Áœœ°œ¸½¡•É¼µ‰…È¹©Áœœ°œ¸½1I`µ1=<µA19Q%11L¹Á¹œœ°(€€œ¸½1I`µ1=<µ1=-U@µ	I9M¹ÍÙœœ°œ¸½1I`µ1=<µ%5AIM%=8¹©Á•œœ°œ¸½1I`µ1=<µ%5AIM%=8µQI9MAI9Q¹Á¹œœ°(€€¸½µ…ÍÑ•È¹©Í½¸ýØô‘íYIM%=9õ€)tì()Í•±˜¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ¥¹ÍÑ…±°œ±•Ù•¹Ðôùì(€•Ù•¹Ð¹Ý…¥ÑU¹Ñ¥° ¡…Íå¹Œ ¤ôùì(€€€½¹ÍÐ…¡”õ…Ý…¥Ð…¡•Ì¹½Á•¸¡!¤ì(€€€…Ý…¥ÐAÉ½µ¥Í”¹…±±M•ÑÑ±•¡MMQL¹µ…À¡…Íå¹Œ…ÍÍ•Ðôùì(€€€€€ÑÉåí½¹ÍÐÉ•ÍÁ½¹Í”õ…Ý…¥Ð™•Ñ ¡…ÍÍ•Ð±í…¡”èÉ•±½…ô¤í¥˜¡É•ÍÁ½¹Í”¹½¬¥…Ý…¥Ð…¡”¹ÁÕÐ¡…ÍÍ•Ð±É•ÍÁ½¹Í”¥õ…Ñ ¡•ÉÉ½È¥í½¹Í½±”¹Ý…É¸ 1I`ÁÉ•…¡”Í­¥ÁÁ•œ±…ÍÍ•Ð±•ÉÉ½È¥ô(€€€ô¤¤ì(€€€…Ý…¥ÐÍ•±˜¹Í­¥Á]…¥Ñ¥¹œ ¤ì(€ô¤ ¤¤ì)ô¤ì()Í•±˜¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È …Ñ¥Ù…Ñ”œ±•Ù•¹Ðôùì(€•Ù•¹Ð¹Ý…¥ÑU¹Ñ¥°¡…¡•Ì¹­•åÌ ¤¹Ñ¡•¸¡­•åÌôùAÉ½µ¥Í”¹…±°¡­•åÌ¹™¥±Ñ•È¡­•äôù­•ä¹ÍÑ…ÉÑÍ]¥Ñ  ±Éà´œ¤˜™­•ä„ôõ!¤¹µ…À¡­•äôù…¡•Ì¹‘•±•Ñ”¡­•ä¤¤¤¤¹Ñ¡•¸  ¤ôùÍ•±˜¹±¥•¹ÑÌ¹±…¥´ ¤¤¤ì)ô¤ì()Í•±˜¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ™•Ñ œ±•Ù•¹Ðôùì(€¥˜¡•Ù•¹Ð¹É•ÅÕ•ÍÐ¹µ•Ñ¡½„ôôPœ¥É•ÑÕÉ¸ì(€½¹ÍÐÕÉ°õ¹•ÜUI0¡•Ù•¹Ð¹É•ÅÕ•ÍÐ¹ÕÉ°¤ì(€¥˜¡ÕÉ°¹½É¥¥¸„ôõÍ•±˜¹±½…Ñ¥½¸¹½É¥¥¸¥É•ÑÕÉ¸ì(€€¼¼A$É•ÍÁ½¹Í•Ì…É”µÕÑ…‰±”Í¡…É•ÍÑ…Ñ”¸9•Ù•ÈÍ•ÉÙ”Ñ¡•´™É½´…¡”MÑ½É…”è(€€¼¼„…£~-¢G§²ÚîÆ­yÖ†æÖRç7F'G5v—F‚‚rö’òr’—°¢WfVçBç&W7öæEv—F‚†fWF6‚†WfVçBç&WVW7BÇ¶66†S¢væò×7F÷&RwÒ’æ6F6‚‚‚“ÓææWr&W7öç6R„¥4ôâç7G&–æv–g’‡¶W'&÷#¢u6W'f–6–òFR6–æ7&öæ—¦6œ;6âæòF—7öæ–&ÆRwÒ’Ç·7FGW3£S2Æ†VFW'3§²t6öçFVçBÕG—Rs¢vÆ–6F–öâö§6öã²6†'6WC×WFbÓ‚rÂt66†RÔ6öçG&öÂs¢væò×7F÷&Rw×Ò’’“°¢&WGW&ã°¢Ð¢6öç7B7&—F–6ÃÕ²rö–æFW‚æ‡FÖÂrÂröæ§2rÂrö6FÆörÖ6öçG&öÇ2æ§2rÂr÷W&6†6RÖVæv–æRæ§2rÂrö6Æ÷VFfÆ&R×7–æ2æ§2rÂröÖ7FW"æ§6öârÂr÷7G–ÆW2æ772rÂr÷7ræ§2uÒç6öÖR‡FƒÓçW&ÂçF†æÖRæVæG5v—F‚‡F‚’“°¢–b†7&—F–6ÇÇÆWfVçBç&WVW7BæÖöFSÓÓÒvæf–vFRr—°¢WfVçBç&W7öæEv—F‚‚†7–æ2‚“Óç°¢G'—°¢6öç7B&W7öç6SÖv—BfWF6‚†WfVçBç&WVW7BÇ¶66†S¢væò×7F÷&RwÒ“°¢–b‡&W7öç6Ræö²—¶6öç7B66†SÖv—B66†W2æ÷Vâ„44„R“¶v—B66†RçWB†WfVçBç&WVW7BÇ&W7öç6Ræ6ÆöæR‚’—Ð¢&WGW&â&W7öç6S°¢Ö6F6‚†W'&÷"—°¢6öç7B66†VCÖv—B66†W2æÖF6‚†WfVçBç&WVW7B—ÇÆv—B66†W2æÖF6‚‚râö–æFW‚æ‡FÖÂr“°¢–b†66†VB—&WGW&â66†VC°¢&WGW&âæWr&W7öç6R‚tÅ%‚æòW7L:F—7öæ–&ÆR6–â6öæW†œ;6âârÇ·7FGW3£S2Æ†VFW'3§²t6öçFVçBÕG—Rs¢wFW‡B÷Æ–ã¶6†'6WC×WFbÓ‚w×Ò“°¢Ð¢Ò’‚’“°¢&WGW&ã°¢Ð¢WfVçBç&W7öæEv—F‚‚†7–æ2‚“Óç°¢6öç7B66†VCÖv—B66†W2æÖF6‚†WfVçBç&WVW7B“°¢–b†66†VB—&WGW&â66†VC°¢G'—¶6öç7B&W7öç6SÖv—BfWF6‚†WfVçBç&WVW7B“¶–b‡&W7öç6Ræö²—¶6öç7B66†SÖv—B66†W2æ÷Vâ„44„R“¶66†RçWB†WfVçBç&WVW7BÇ&W7öç6Ræ6ÆöæR‚’’æ6F6‚‚‚“Óç·Ò—×&WGW&â&W7öç6WÐ¢6F6‚†W'&÷"—·&WGW&âv—B66†W2æÖF6‚‚râö–æFW‚æ‡FÖÂr—ÇÆæWr&W7öç6R‚rrÇ·7FGW3£S7Ò—Ð¢Ò’‚’“°§Ò“° 

@@ -1,0 +1,1 @@
+(()=>{'use strict';document.addEventListener('click',event=>{const moduleButton=event.target.closest('#nav [data-page]');if(!moduleButton||window.innerWidth>1000)return;requestAnimationFrame(()=>document.getElementById('sidebar')?.classList.remove('open'))},true)})();
