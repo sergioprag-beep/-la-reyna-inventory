@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v618';
+const APP_VERSION='v619';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -4275,6 +4275,7 @@ async function saveProduct(id=''){
   if(p.supplier){const sp=masterSuppliers().find(x=>normMaster(x.name)===normMaster(p.supplier));state.productSuppliers.push({id:'PS-'+Date.now(),productId:p.id,supplierId:sp?.id||'',supplierName:p.supplier,unit:p.standardUnit,unitCost:effective,updatedAt:now()})}
   if(!Array.isArray(state.purchasePriceHistory))state.purchasePriceHistory=[];
   if(!Array.isArray(state.purchasePriceHistory))state.purchasePriceHistory=[];if(oldCost>0&&Math.abs(effective-oldCost)>0.000001)state.purchasePriceHistory.push({id:'PPH-'+Date.now(),date:now(),productId:p.id,product:p.name,supplier:p.supplier,unit:p.standardUnit,unitCost:effective,rawUnitCost:c,previousCost:oldCost,increasePct:(effective-oldCost)/oldCost*100,source:'MASTER_DATA'});
+  recipeCostRenderCache=new WeakMap();recipePrepLookupCache=null;genericPriceCache=null;
   audit('PRODUCT_EDIT',`${name} · ${p.id}`);try{reconcileInventoryFromPurchases()}catch(e){console.warn('LRX purchase reconciliation after product save',e)}
   if(!save()){restoreStateSnapshot(snapshot);return}
   const promoDraft=window._promotionDraft;if(promoDraft){const created=productRecordById(p.id)||p;promoDraft.items=[...(promoDraft.items||[]),{source:'PRODUCTO',id:created.id||'',name:created.name||name,unitCost:Number(created.finalCost??created.standardUnitCost??effective??0),quantity:1}];promoDraft.product=created.name||name;window._promotionDraft=null;window._promotionCreateItem=null;close();render();promotionModal('',promoDraft);toast('Producto guardado y agregado a la promoción');return}
