@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v626';
+const APP_VERSION='v627';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -2048,7 +2048,19 @@ function recipeCostDetail(r,stack=[]){
  for(const item of items){
   const name=String(item.ingredient||item.product||item.name||'').trim();
   let product=sharedProduct(name,item.productId);
-  if(product){try{const c=window.LRXCost.lineCost(product,Number(item.qty||0),item.unit||product.standardUnit||product.unit||'unit');if(Number.isFinite(c)&&c>0){total+=c;lines.push({...item,productId:product.id,cost:c,missing:false});continue}}catch(e){}}
+  if(product){
+   const qty=Number(item.qty||0),sourceUnit=item.unit||product.standardUnit||product.unit||'unit';
+   try{const c=window.LRXCost.lineCost(product,qty,sourceUnit);if(Number.isFinite(c)&&c>0){total+=c;lines.push({...item,productId:product.id,cost:c,missing:false});continue}}catch(e){}
+   // Fall back to the saved generic purchase unit when the catalog standard unit
+   // differs from the recipe unit (e.g. tsp seasoning priced per oz).
+   const ingredientKey=genericNormalizedName(product.genericIngredientName||product.name||name);
+   const densityByName={'pink himalayan salt':1.2173,'sal rosa himalayan':1.2173,'granulate garlic':0.6492,'pounder garlic':0.6492,'spice pepper white ground':0.4869,'spice oregano leaves whole':0.2029};
+   const density=Number(product.density)||densityByName[ingredientKey]||densityByName[genericNormalizedName(name)]||0;
+   const genericUnit=product.genericIngredientUnit||product.standardUnit||product.unit||'unit';
+   const genericCost=Number(genericLatestPurchaseCost(product)||product.genericCurrentUnitCost||0);
+   const fallbackUnitCost=genericCost>0?genericCost:Number(window.LRXCost.unitCost(product)||0);
+   try{const converted=window.LRXCost.convert(qty,sourceUnit,genericUnit,density),c=converted*fallbackUnitCost;if(Number.isFinite(c)&&c>0){total+=c;lines.push({...item,productId:product.id,cost:c,missing:false,costBasis:'GENERIC_UNIT'});continue}}catch(e){}
+  }
   if(!recipePrepLookupCache)recipePrepLookupCache=[...(state.preps||[]),...(state.barPreps||[]),...effectiveMaster('preps')];
   const prep=recipePrepLookupCache.find(x=>(item.prepId&&String(x.id)===String(item.prepId))||String(x.name||'').trim().toLowerCase()===name.toLowerCase());
   if(prep){const pd=recipeCostDetail(prep,[...stack,rid]),per=recipeOutputCostFromDetail(prep,pd),qty=Number(item.qty||0);let convertedQty=qty;try{convertedQty=window.LRXCost.convert(qty,item.unit||prep.yieldUnit||'unit',prep.yieldUnit||item.unit||'unit')}catch(e){}const c=convertedQty*per;if(pd.missing.length)missing.push(...pd.missing);else total+=c;lines.push({...item,prepId:prep.id,cost:c,missing:!!pd.missing.length,component:'PRE-ELABORADO'});continue;}
