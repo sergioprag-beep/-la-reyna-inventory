@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='v634';
+const APP_VERSION='v635';
 const KEY='lrx_state_v140';
 const LEGACY_KEYS=['lrx_state_v055','lrx_state_v112','lrx_state_v117','lrx_state_v118','lrx_state_v119','lrx_state_v120','lrx_state_v121','lrx_state_v122','lrx_state_v124','lrx_state_v125','lrx_state_v126','lrx_state_v127','lrx_state_v128','lrx_state_v129','lrx_state_v130','lrx_state_v131','lrx_state_v132','lrx_state_v133','lrx_state_v134','lrx_state_v135'];
 const MODULES=[
@@ -4144,7 +4144,7 @@ function action(name,id,el){
   if(a==='catalog-page-next'||a==='catalog-page-prev')return;
   if(a==='close'){if(window._promotionDraft){const draft=window._promotionDraft;window._promotionDraft=null;window._promotionCreateItem=null;close();render();promotionModal('',draft);return}if(window._yieldDraft){window._yieldDraft=null;close();render();return}return close()}
   toast('Acción aún no disponible: '+a);
- }catch(e){console.error('LRX action',a,e);toast('No se pudo ejecutar esta acción: '+a)}
+ }catch(e){console.error('LRX action',String(name||''),e);toast('No se pudo ejecutar esta acción: '+(e?.message||e))}
 }
 
 
