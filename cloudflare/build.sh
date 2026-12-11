@@ -16,11 +16,6 @@ old="set('bs',parsed.supplier||'');set('bi',parsed.invoice||'');set('bd',parsed.
 new="set('bs',parsed.supplier||'');set('bi',parsed.invoice||'');set('bd',parsed.date||'');set('bsub',Number(parsed.subtotal||0)?Number(parsed.subtotal).toFixed(2):'');set('bcharges',Number(parsed.charges||0).toFixed(2));set('btax',Number(parsed.tax||0).toFixed(2));"
 if s.count(old)!=1:raise SystemExit('Expected one invoice header import site.')
 app.write_text(s.replace(old,new,1))
-index=Path('dist/index.html');s=index.read_text()
-for old,new in [("purchase-engine.js?v=2026-10-06-v276","purchase-engine.js?v=2026-12-10-usfoods-invoice-ocr-v1"),("app.js?v=2026-12-10-purchase-invoice-total-v1","app.js?v=2026-12-10-usfoods-invoice-ocr-v1")]:
- if s.count(old)!=1:raise SystemExit(f'Expected one cache-busted script reference: {old}')
- s=s.replace(old,new,1)
-index.write_text(s)
 print('Applied US Foods OCR and invoice header fix to production bundle.')
 PY
 }
