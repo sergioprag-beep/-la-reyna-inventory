@@ -60,46 +60,22 @@ patch_catalog_search_build() {
 python3 - <<'PY'
 from pathlib import Path
 app=Path('dist/app.js');s=app.read_text()
-old_search="""function searchMatches(value,query){const terms=normMaster(query).split(/\\s+/).filter(Boolean);if(!terms.length)return true;const text=normMaster(typeof value==='string'?value:JSON.stringify(value));return terms.every(term=>text.includes(term))}"""
-new_search="""function searchableText(value){if(value==null)return'';if(typeof value==='string'||typeof value==='number'||typeof value==='boolean')return String(value);if(Array.isArray(value))return value.map(searchableText).filter(Boolean).join(' ');if(typeof value==='object')return Object.entries(value).filter(([key])=>!/photo|image|attach|file|dataurl|base64|thumbnail|preview|blob|payload/i.test(key)).map(([,item])=>searchableText(item)).filter(Boolean).join(' ');return''}
-function searchMatches(value,query){const terms=normMaster(query).split(/\\s+/).filter(Boolean);if(!terms.length)return true;const text=normMaster(searchableText(value));return terms.every(term=>text.includes(term))}
-if(s.count(old_search)!==1)raise SystemExit('Expected one shared search matcher.')
-s=s.replace(old_search,new_search,1)
-old_ingredients="products.filter(p=>!q||normMaster(JSON.stringify(p)).includes(q))"
-new_ingredients="products.filter(p=>!q||searchMatches(p,q))"
-if(s.count(old_ingredients)!==1)raise SystemExit('Expected one ingredient catalog filter.')
-s=s.replace(old_ingredients,new_ingredients,1)
-old="""function catalogFiltered(){
- const q=(document.getElementById('q')?.value??state._catalogQ??'').toLowerCase().trim();
- state._catalogQ=q;
- return catalogSource().filter(p=>!q||JSON.stringify(p).toLowerCase().includes(q));
-}"""
-new="""function catalogFiltered(){
- const q=(document.getElementById('q')?.value??state._catalogQ??'').trim();
- state._catalogQ=q;
- return catalogSource().filter(p=>searchMatches(p,q));
-}"""
-if s.count(old)!=1:raise SystemExit(f'Expected one catalog search function, got {s.count(old)}')
+old="function searchMatches(value,query){const terms=normMaster(query).split(/\\s+/).filter(Boolean);if(!terms.length)return true;const text=normMaster(typeof value==='string'?value:JSON.stringify(value));return terms.every(term=>text.includes(term))}"
+new="function searchableText(value){if(value==null)return'';if(typeof value==='string'||typeof value==='number'||typeof value==='boolean')return String(value);if(Array.isArray(value))return value.map(searchableText).filter(Boolean).join(' ');if(typeof value==='object')return Object.entries(value).filter(([key])=>!/photo|image|attach|file|dataurl|base64|thumbnail|preview|blob|payload/i.test(key)).map(([,item])=>searchableText(item)).filter(Boolean).join(' ');return''}\nfunction searchMatches(value,query){const terms=normMaster(query).split(/\\s+/).filter(Boolean);if(!terms.length)return true;const text=normMaster(searchableText(value));return terms.every(term=>text.includes(term))}"
+if s.count(old)!=1:raise SystemExit(f'Expected one shared search matcher, found {s.count(old)}')
 s=s.replace(old,new,1)
-old=""" const candidates=[
-  {module:'ingredientes',rows:catalogSource(),queryKey:'_ingredientsQ',pageKey:'_ingredientsPage'},"""
-new=""" const candidates=[
-  {module:'productos',rows:masterProducts(),queryKey:'_catalogQ',pageKey:'_catalogPage',priority:1},
-  {module:'ingredientes',rows:catalogSource(),queryKey:'_ingredientsQ',pageKey:'_ingredientsPage'},"""
-if s.count(old)!=1:raise SystemExit(f'Expected one global search candidate list, got {s.count(old)}')
-s=s.replace(old,new,1)
-old="||b.count-a.count)[0]||null;"
-new="||b.count-a.count||(b.priority||0)-(a.priority||0))[0]||null;"
-if s.count(old)!=1:raise SystemExit(f'Expected one global search ranking expression, got {s.count(old)}')
+old="products.filter(p=>!q||normMaster(JSON.stringify(p)).includes(q))"
+new="products.filter(p=>!q||searchMatches(p,q))"
+if s.count(old)!=1:raise SystemExit(f'Expected one ingredient catalog filter, found {s.count(old)}')
 s=s.replace(old,new,1)
 old_version="const APP_VERSION='v644';"
-if s.count(old_version)!=1:raise SystemExit(f'Expected one built app version, got {s.count(old_version)}')
+if s.count(old_version)!=1:raise SystemExit(f'Expected one built app version, found {s.count(old_version)}')
 s=s.replace(old_version,"const APP_VERSION='v646';",1)
 app.write_text(s)
-html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-master-product-crud-v6';new_url='app.js?v=2026-12-11-global-catalog-search-v2'
-if h.count(old_url)!=1:raise SystemExit(f'Expected one app cache URL, got {h.count(old_url)}')
+html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-global-catalog-search-v1';new_url='app.js?v=2026-12-11-global-catalog-search-v2'
+if h.count(old_url)!=1:raise SystemExit(f'Expected one app cache URL, found {h.count(old_url)}')
 html.write_text(h.replace(old_url,new_url,1))
-print('Routed global searches to Products; accent-insensitive filters now ignore photo and attachment payloads.')
+print('Catalog search now ignores image/file payloads and avoids false matches.')
 PY
 }
 
