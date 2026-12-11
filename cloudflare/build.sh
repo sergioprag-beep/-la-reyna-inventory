@@ -5,6 +5,26 @@ rm -rf dist
 mkdir -p dist
 cp index.html styles.css app.js nav-autoclose.js purchase-engine.js catalog-controls.js cloudflare-sync.js ui-translation-extra.js recipe-price-mobile.js sw.js master.json manifest.webmanifest hero-food.jpg hero-bar.jpg LRX-LOGO-PLANTILLAS.png LRX-LOGO-IMPRESION-TRANSPARENTE.png dist/
 
+patch_current_invoice_build() {
+python3 - <<'PY'
+from pathlib import Path
+app=Path('dist/app.js');s=app.read_text()
+old="const APP_VERSION='v637';"
+if s.count(old)!=1:raise SystemExit('Expected one current APP_VERSION for the invoice OCR fix.')
+s=s.replace(old,"const APP_VERSION='v638';",1)
+old="set('bs',parsed.supplier||'');set('bi',parsed.invoice||'');set('bd',parsed.date||'');set('bsub',Number(parsed.subtotal||0)?Number(parsed.subtotal).toFixed(2):'');set('btax',Number(parsed.tax||0).toFixed(2));"
+new="set('bs',parsed.supplier||'');set('bi',parsed.invoice||'');set('bd',parsed.date||'');set('bsub',Number(parsed.subtotal||0)?Number(parsed.subtotal).toFixed(2):'');set('bcharges',Number(parsed.charges||0).toFixed(2));set('btax',Number(parsed.tax||0).toFixed(2));"
+if s.count(old)!=1:raise SystemExit('Expected one invoice header import site.')
+app.write_text(s.replace(old,new,1))
+index=Path('dist/index.html');s=index.read_text()
+for old,new in [("purchase-engine.js?v=2026-10-06-v276","purchase-engine.js?v=2026-12-10-usfoods-invoice-ocr-v1"),("app.js?v=2026-12-10-purchase-invoice-total-v1","app.js?v=2026-12-10-usfoods-invoice-ocr-v1")]:
+ if s.count(old)!=1:raise SystemExit(f'Expected one cache-busted script reference: {old}')
+ s=s.replace(old,new,1)
+index.write_text(s)
+print('Applied US Foods OCR and invoice header fix to production bundle.')
+PY
+}
+
 # Current source is already migrated; skip the legacy patch pipeline, which
 # targets an older app.js and otherwise aborts production builds.
 if grep -Fq 'genericEffectiveProduct' dist/app.js \
@@ -12,6 +32,7 @@ if grep -Fq 'genericEffectiveProduct' dist/app.js \
   && grep -Fq 'function repairDuplicateDreImports(state)' dist/cloudflare-sync.js; then
   mkdir -p dist/assets
   cp -R assets/utensils dist/assets/
+  patch_current_invoice_build
   echo "Built current production source; skipped obsolete migration patches."
   exit 0
 fi
