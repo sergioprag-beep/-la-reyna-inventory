@@ -56,6 +56,44 @@ print('Enabled supplier-specific duplicates, master override edits and safe mast
 PY
 }
 
+patch_catalog_search_build() {
+python3 - <<'PY'
+from pathlib import Path
+app=Path('dist/app.js');s=app.read_text()
+old="""function catalogFiltered(){
+ const q=(document.getElementById('q')?.value??state._catalogQ??'').toLowerCase().trim();
+ state._catalogQ=q;
+ return catalogSource().filter(p=>!q||JSON.stringify(p).toLowerCase().includes(q));
+}"""
+new="""function catalogFiltered(){
+ const q=(document.getElementById('q')?.value??state._catalogQ??'').trim();
+ state._catalogQ=q;
+ return catalogSource().filter(p=>searchMatches(p,q));
+}"""
+if s.count(old)!=1:raise SystemExit(f'Expected one catalog search function, got {s.count(old)}')
+s=s.replace(old,new,1)
+old=""" const candidates=[
+  {module:'ingredientes',rows:catalogSource(),queryKey:'_ingredientsQ',pageKey:'_ingredientsPage'},"""
+new=""" const candidates=[
+  {module:'productos',rows:masterProducts(),queryKey:'_catalogQ',pageKey:'_catalogPage',priority:1},
+  {module:'ingredientes',rows:catalogSource(),queryKey:'_ingredientsQ',pageKey:'_ingredientsPage'},"""
+if s.count(old)!=1:raise SystemExit(f'Expected one global search candidate list, got {s.count(old)}')
+s=s.replace(old,new,1)
+old="||b.count-a.count)[0]||null;"
+new="||b.count-a.count||(b.priority||0)-(a.priority||0))[0]||null;"
+if s.count(old)!=1:raise SystemExit(f'Expected one global search ranking expression, got {s.count(old)}')
+s=s.replace(old,new,1)
+old_version="const APP_VERSION='v644';"
+if s.count(old_version)!=1:raise SystemExit(f'Expected one built app version, got {s.count(old_version)}')
+s=s.replace(old_version,"const APP_VERSION='v645';",1)
+app.write_text(s)
+html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-master-product-crud-v6';new_url='app.js?v=2026-12-11-global-catalog-search-v1'
+if h.count(old_url)!=1:raise SystemExit(f'Expected one app cache URL, got {h.count(old_url)}')
+html.write_text(h.replace(old_url,new_url,1))
+print('Routed global product searches to Products; catalog searches now match accent-insensitively.')
+PY
+}
+
 # Current source is already migrated; skip the legacy patch pipeline, which
 # targets an older app.js and otherwise aborts production builds.
 if grep -Fq 'genericEffectiveProduct' dist/app.js \
@@ -64,6 +102,7 @@ if grep -Fq 'genericEffectiveProduct' dist/app.js \
   mkdir -p dist/assets
   cp -R assets/utensils dist/assets/
   patch_current_invoice_build
+  patch_catalog_search_build
   echo "Built current production source; skipped obsolete migration patches."
   exit 0
 fi
