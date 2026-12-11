@@ -4,7 +4,7 @@
 */
 (function(global){
  'use strict';
- const ENGINE_VERSION='v195';
+ const ENGINE_VERSION='v196';
  const unitAliases={
   cs:'caja',case:'caja',cases:'caja',caja:'caja',cajas:'caja',carton:'caja',cartons:'caja',
   ea:'unidad',each:'unidad',unit:'unidad',units:'unidad',unidad:'unidad',unidades:'unidad',pc:'unidad',pcs:'unidad',piece:'unidad',pieces:'unidad',pieza:'unidad',piezas:'unidad',
@@ -175,8 +175,49 @@
   let total=totals.length?totals[totals.length-1]:0;if(!total&&subtotal)total=subtotal+tax;
   return {supplier,invoice,date,subtotal,tax,total,lines:[]};
  }
+ function parseUsFoodsInvoice(text,catalog,suppliers){
+  const source=String(text||'').replace(/\r/g,'');
+  if(!/US\s*Foods(?:,?\s+Inc\.?)?/i.test(source)||!/INVOICE\s+LINE\s+DETAILS/i.test(source))return null;
+  const header=parseHeader(source,catalog,suppliers),lines=[],detailStart=source.search(/INVOICE\s+LINE\s+DETAILS/i);
+  const recapMatch=source.slice(detailStart).search(/STORAGE\s+LOCATION\s+RECAP/i);
+  const detail=source.slice(detailStart,recapMatch<0?source.length:detailStart+recapMatch);
+  const rowRe=/^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+-?\d+(?:\.\d+)?\s+(EA|CS|LB|LBS|OZ|PK|CT)\s+([A-Z0-9]{5,})\s+(.+)$/i;
+  const moneyRe=/\$\s*(-?\d[\d,]*(?:\.\d{2,4})?)/g;
+  let lastLine=null;
+  for(const raw of detail.split('\n')){
+   const line=raw.trim().replace(/\s+/g,' ');if(!line)continue;
+   const discount=line.match(/FLYER\s+SAVINGS\s*\(\s*-?\$?\s*([\d,]+\.\d{2})\s*\)/i);
+   if(discount&&lastLine){const amount=Math.abs(num(discount[1]));if(amount>0&&amount<lastLine.lineTotal){lastLine.lineTotal=Number((lastLine.lineTotal-amount).toFixed(2));lastLine.unitCost=Number((lastLine.lineTotal/lastLine.qty).toFixed(4));lastLine.discount=Number(((lastLine.discount||0)+amount).toFixed(2));}continue}
+   const m=line.match(rowRe);if(!m)continue;
+   const [,orderedText,shippedText,orderUnit,code,rest]=m,shipped=num(shippedText);if(!(shipped>0))continue;
+   const values=[...rest.matchAll(moneyRe)];if(values.length<2)continue;
+   const unitPrice=num(values[values.length-2][1]),lineTotal=num(values[values.length-1][1]);
+   if(!(unitPrice>0)||!(lineTotal>0))continue;
+   const body=rest.slice(0,values[values.length-2].index).trim();
+   const weight=body.match(/(?:^|\s)(\d+(?:\.\d+)?)\s+(LB|LBS)\s*$/i);
+   const qty=weight?num(weight[1]):shipped,unit=weight?'lb':(unitAliases[String(orderUnit).toLowerCase()]||'unidad');
+   if(!(qty>0)||Math.abs(qty*unitPrice-lineTotal)>Math.max(.12,lineTotal*.015))continue;
+   const description=(weight?body.slice(0,weight.index).trim():body).replace(/\s+/g,' ');
+   if(!credibleDescription(description))continue;
+   const byCode=matchProduct('',catalog,code),exact=byCode||catalog.map(p=>({p,score:1})).find(x=>norm(x.p?.name)===norm(description));
+   const parsed={product:exact?.p?.name||description,qty,unit:exact?.p?.standardUnit||exact?.p?.unit||unit,unitCost:unitPrice,lineTotal,source:'usfoods-line',matchScore:exact?.score||0,code,matchedBy:exact?'SKU/NAME':'',discount:0};
+   lines.push(parsed);lastLine=parsed;
+  }
+  if(!lines.length)return null;
+  const labelAmount=(rx)=>{const m=source.match(rx);return m?num(m[1]):0};
+  const productTotal=labelAmount(/\bProduct\s+Total\s*\$?\s*([\d,]+\.\d{2})/i);
+  const discountTotal=labelAmount(/\bFLYER\s+SAVINGS\s*-\s*\$?\s*([\d,]+\.\d{2})/i);
+  const subtotal=Number((productTotal>0?productTotal-discountTotal:lines.reduce((n,x)=>n+x.lineTotal,0)).toFixed(2));
+  const fuel=labelAmount(/\bFuel\s+Surcharge\s*\$?\s*([\d,]+\.\d{2})/i);
+  const minimumCase=labelAmount(/\bMINIMUM\s+CASE\s+CHARGE\s*\$?\s*([\d,]+\.\d{2})/i);
+  const tax=labelAmount(/\bSales\s+Tax\s+Rate\s*:\s*[\d.]+\s*\$?\s*([\d,]+\.\d{2})/i)||labelAmount(/\bSales\s+Tax\s*\$?\s*([\d,]+\.\d{2})/i);
+  const totals=[...source.matchAll(/\bDELIVERED\s+AMOUNT\s*\$?\s*([\d,]+\.\d{2})/gi)].map(x=>num(x[1]));
+  const total=totals.length?totals[totals.length-1]:subtotal+fuel+minimumCase+tax;
+  return {...header,supplier:header.supplier||'US FOODS',subtotal,charges:Number((fuel+minimumCase).toFixed(2)),tax,total,lines};
+ }
  function parseInvoice(text,layout,ctx){
   const products=uniqueCatalog(ctx?.products||[]), suppliers=uniqueCatalog(ctx?.suppliers||[]);
+  const usFoods=parseUsFoodsInvoice(text,products,suppliers);if(usFoods)return usFoods;
   const base=parseHeader(text,products,suppliers);
   let lines=layoutRows(layout,products);
   // Universal text fallback is always available. It is intentionally conservative:
