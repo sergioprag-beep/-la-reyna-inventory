@@ -4,7 +4,7 @@
 */
 (function(global){
  'use strict';
- const ENGINE_VERSION='v196';
+ const ENGINE_VERSION='v197';
  const unitAliases={
   cs:'caja',case:'caja',cases:'caja',caja:'caja',cajas:'caja',carton:'caja',cartons:'caja',
   ea:'unidad',each:'unidad',unit:'unidad',units:'unidad',unidad:'unidad',unidades:'unidad',pc:'unidad',pcs:'unidad',piece:'unidad',pieces:'unidad',pieza:'unidad',piezas:'unidad',
@@ -195,12 +195,15 @@
    if(!(unitPrice>0)||!(lineTotal>0))continue;
    const body=rest.slice(0,values[values.length-2].index).trim();
    const weight=body.match(/(?:^|\s)(\d+(?:\.\d+)?)\s+(LB|LBS)\s*$/i);
-   const qty=weight?num(weight[1]):shipped,unit=weight?'lb':(unitAliases[String(orderUnit).toLowerCase()]||'unidad');
+   let qty=weight?num(weight[1]):shipped,unit=weight?'lb':(unitAliases[String(orderUnit).toLowerCase()]||'unidad');
    if(!(qty>0)||Math.abs(qty*unitPrice-lineTotal)>Math.max(.12,lineTotal*.015))continue;
    const description=(weight?body.slice(0,weight.index).trim():body).replace(/\s+/g,' ');
    if(!credibleDescription(description))continue;
    const byCode=matchProduct('',catalog,code),exact=byCode||catalog.map(p=>({p,score:1})).find(x=>norm(x.p?.name)===norm(description));
-   const parsed={product:exact?.p?.name||description,qty,unit:exact?.p?.standardUnit||exact?.p?.unit||unit,unitCost:unitPrice,lineTotal,source:'usfoods-line',matchScore:exact?.score||0,code,matchedBy:exact?'SKU/NAME':'',discount:0};
+   const packQty=Number(exact?.p?.packQty||0),packUnit=String(exact?.p?.standardUnit||exact?.p?.unit||'').trim().toLowerCase();
+   const packaged=!!exact&&!weight&&packQty>1&&/^(?:CS|CASE|EA|EACH|PK)$/i.test(String(orderUnit));
+   if(packaged&&packUnit){qty=Number((shipped*packQty).toFixed(4));unit=packUnit;}
+   const parsed={product:exact?.p?.name||description,qty,unit,unitCost:packaged?Number((lineTotal/qty).toFixed(4)):unitPrice,lineTotal,source:'usfoods-line',matchScore:exact?.score||0,code,matchedBy:exact?'SKU/NAME':'',discount:0};
    lines.push(parsed);lastLine=parsed;
   }
   if(!lines.length)return null;
