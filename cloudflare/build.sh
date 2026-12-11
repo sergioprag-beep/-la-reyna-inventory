@@ -64,18 +64,26 @@ old="function searchMatches(value,query){const terms=normMaster(query).split(/\\
 new="function searchableText(value){if(value==null)return'';if(typeof value==='string'||typeof value==='number'||typeof value==='boolean')return String(value);if(Array.isArray(value))return value.map(searchableText).filter(Boolean).join(' ');if(typeof value==='object')return Object.entries(value).filter(([key])=>!/photo|image|attach|file|dataurl|base64|thumbnail|preview|blob|payload/i.test(key)).map(([,item])=>searchableText(item)).filter(Boolean).join(' ');return''}\nfunction searchMatches(value,query){const terms=normMaster(query).split(/\\s+/).filter(Boolean);if(!terms.length)return true;const text=normMaster(searchableText(value));return terms.every(term=>text.includes(term))}"
 if s.count(old)!=1:raise SystemExit(f'Expected one shared search matcher, found {s.count(old)}')
 s=s.replace(old,new,1)
-old="products.filter(p=>!q||normMaster(JSON.stringify(p)).includes(q))"
-new="products.filter(p=>!q||searchMatches(p,q))"
-if s.count(old)!=1:raise SystemExit(f'Expected one ingredient catalog filter, found {s.count(old)}')
-s=s.replace(old,new,1)
+anchor="function catalogFiltered(){"
+catalog_helper="function catalogSearchMatches(p,query){const terms=normMaster(query).split(/\\s+/).filter(Boolean);if(!terms.length)return true;const text=normMaster([p?.name,p?.category,p?.supplier,p?.code,p?.sku,p?.barcode,p?.upc,p?.itemCode,p?.brand,p?.type,p?.note,p?.description,p?.unit,p?.standardUnit,p?.genericIngredientName,p?.genericIngredientUnit,p?.packUnit,p?.packQty].filter(v=>v!=null).join(' '));return terms.every(term=>text.includes(term))}\n"
+if s.count(anchor)!=1:raise SystemExit(f'Expected one catalog filter function, found {s.count(anchor)}')
+s=s.replace(anchor,catalog_helper+anchor,1)
+old_catalog="return catalogSource().filter(p=>!q||JSON.stringify(p).toLowerCase().includes(q));"
+new_catalog="return catalogSource().filter(p=>catalogSearchMatches(p,q));"
+if s.count(old_catalog)!=1:raise SystemExit(f'Expected one product catalog filter, found {s.count(old_catalog)}')
+s=s.replace(old_catalog,new_catalog,1)
+old_ingredients="products.filter(p=>!q||normMaster(JSON.stringify(p)).includes(q))"
+new_ingredients="products.filter(p=>catalogSearchMatches(p,q))"
+if s.count(old_ingredients)!=1:raise SystemExit(f'Expected one ingredient catalog filter, found {s.count(old_ingredients)}')
+s=s.replace(old_ingredients,new_ingredients,1)
 old_version="const APP_VERSION='v644';"
 if s.count(old_version)!=1:raise SystemExit(f'Expected one built app version, found {s.count(old_version)}')
-s=s.replace(old_version,"const APP_VERSION='v646';",1)
+s=s.replace(old_version,"const APP_VERSION='v647';",1)
 app.write_text(s)
-html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-master-product-crud-v6';new_url='app.js?v=2026-12-11-global-catalog-search-v2'
-if h.count(old_url)!=1:raise SystemExit(f'Expected one app cache URL, found {h.count(old_url)}')
+html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-master-product-crud-v6';new_url='app.js?v=2026-12-11-catalog-fields-search-v3'
+if h.count(old_url)!=1:raise SystemExit(f'Expected one source cache URL, found {h.count(old_url)}')
 html.write_text(h.replace(old_url,new_url,1))
-print('Catalog search now ignores image/file payloads and avoids false matches.')
+print('Product and ingredient search now matches visible catalog fields and avoids unrelated nested data.')
 PY
 }
 
