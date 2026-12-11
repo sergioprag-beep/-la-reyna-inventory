@@ -72,7 +72,7 @@ old_version="const APP_VERSION='v644';"
 if s.count(old_version)!=1:raise SystemExit(f'Expected one built app version, found {s.count(old_version)}')
 s=s.replace(old_version,"const APP_VERSION='v646';",1)
 app.write_text(s)
-html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-global-catalog-search-v1';new_url='app.js?v=2026-12-11-global-catalog-search-v2'
+html=Path('dist/index.html');h=html.read_text();old_url='app.js?v=2026-12-11-master-product-crud-v6';new_url='app.js?v=2026-12-11-global-catalog-search-v2'
 if h.count(old_url)!=1:raise SystemExit(f'Expected one app cache URL, found {h.count(old_url)}')
 html.write_text(h.replace(old_url,new_url,1))
 print('Catalog search now ignores image/file payloads and avoids false matches.')
