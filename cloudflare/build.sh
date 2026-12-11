@@ -10,13 +10,44 @@ python3 - <<'PY'
 from pathlib import Path
 app=Path('dist/app.js');s=app.read_text()
 old="const APP_VERSION='v637';"
-if s.count(old)!=1:raise SystemExit('Expected one current APP_VERSION for the invoice OCR fix.')
-s=s.replace(old,"const APP_VERSION='v638';",1)
+if s.count(old)!=1:raise SystemExit('Expected one current APP_VERSION before the product CRUD fix.')
+s=s.replace(old,"const APP_VERSION='v639';",1)
 old="set('bs',parsed.supplier||'');set('bi',parsed.invoice||'');set('bd',parsed.date||'');set('bsub',Number(parsed.subtotal||0)?Number(parsed.subtotal).toFixed(2):'');set('btax',Number(parsed.tax||0).toFixed(2));"
 new="set('bs',parsed.supplier||'');set('bi',parsed.invoice||'');set('bd',parsed.date||'');set('bsub',Number(parsed.subtotal||0)?Number(parsed.subtotal).toFixed(2):'');set('bcharges',Number(parsed.charges||0).toFixed(2));set('btax',Number(parsed.tax||0).toFixed(2));"
 if s.count(old)!=1:raise SystemExit('Expected one invoice header import site.')
 app.write_text(s.replace(old,new,1))
 print('Applied US Foods OCR and invoice header fix to production bundle.')
+# Fix master product editing and retirement in the application scope that handles UI actions.
+save_start=s.index("function saveProduct(id=''){")
+save_end=s.index("function editProduct(id){",save_start)
+save_fn="""function saveProduct(id=''){
+ const name=document.getElementById('prdName')?.value.trim();if(!name)return toast('Indica el nombre del producto');
+ const code=document.getElementById('prdCode')?.value.trim()||nextCatalogCode(),barcode=document.getElementById('prdBarcode')?.value.trim()||'',category=document.getElementById('prdCategory')?.value.trim()||'Sin categoría',supplier=document.getElementById('prdSupplier')?.value.trim()||'',purchaseUnit=document.getElementById('prdPurchaseUnit')?.value.trim()||'unidad',packPrice=Number(document.getElementById('prdPackPrice')?.value||0),packQty=Number(document.getElementById('prdPackQty')?.value||0),packUnit=document.getElementById('prdPackUnit')?.value||purchaseUnit,standardUnit=document.getElementById('prdStandardUnit')?.value||packUnit,waste=Math.min(99.999,Math.max(0,Number(document.getElementById('prdWaste')?.value||0))),minQty=Number(document.getElementById('prdMin')?.value||0),maxQty=Number(document.getElementById('prdMax')?.value||0),norm=v=>String(v||'').trim().toLowerCase();
+ const base=(master.products||[]).find(x=>String(x.id)===String(id)),local=(state.products||[]).find(x=>String(x.id)===String(id));let p=local||(base?{...base,...(state.masterOverrides?.products?.[base.id]||{}),id:base.id,masterId:base.id,source:'EDITADO DESDE MAESTRO'}:null);
+ const all=[...(master.products||[]),...(state.products||[])],codeDup=all.find(x=>String(x.id)!==String(id)&&(code&&[x.code,x.sku,x.itemCode,x.upc,x.barcode,x.id,...(x.alternateCodes||[])].some(v=>norm(v)===norm(code)))),nameDup=all.find(x=>String(x.id)!==String(id)&&norm(x.name)===norm(name)&&norm(x.supplier||'')===norm(supplier));
+ if(codeDup)return toast('Ese código ya pertenece a '+(codeDup.name||codeDup.id)+'.');if(nameDup)return toast('Ya existe este producto para el proveedor '+(supplier||'sin proveedor')+': '+(nameDup.name||name)+'.');
+ if(!Number.isFinite(packPrice)||packPrice<0||!Number.isFinite(packQty)||packQty<0||!Number.isFinite(waste)||waste<0||waste>=100||!Number.isFinite(minQty)||minQty<0||!Number.isFinite(maxQty)||maxQty<0||(maxQty>0&&maxQty<minQty))return toast('Revisa costo, presentación, merma y mínimos/máximos.');
+ let c=packQty>0?packPrice/packQty:packPrice;try{if(packQty>0&&window.LRXCost?.packageUnitCost)c=window.LRXCost.packageUnitCost(packPrice,packQty,packUnit,standardUnit)}catch(e){return toast('No se pudo convertir la unidad seleccionada.')}
+ const effective=c/Math.max(.000001,1-waste/100);if(!Number.isFinite(effective))return toast('No se pudo calcular el costo unitario.');const snapshot=JSON.stringify(state),oldCost=Number(p?.cost||p?.standardUnitCost||0);
+ try{if(!p){p={id:id||nextCatalogCode(),createdAt:now(),source:'LOCAL'};state.products.push(p)}
+  Object.assign(p,{code,sku:code,barcode,upc:barcode,name,category,supplier,purchaseUnit,packPrice,purchasePrice:packPrice,packQty,packUnit,unit:standardUnit,standardUnit,preMermaUnitCost:c,standardUnitCost:c,cost:effective,finalCost:effective,usableCost:effective,wastePct:waste,yieldFactor:1-waste/100,minQty,maxQty,updatedAt:now()});
+  if(base){state.masterOverrides=state.masterOverrides||{};state.masterOverrides.products=state.masterOverrides.products||{};state.masterOverrides.products[base.id]={...p,masterId:base.id,source:'EDITADO DESDE MAESTRO',updatedAt:now()}}
+  if(oldCost>0&&Math.abs(oldCost-effective)>0.000001){state.purchasePriceHistory=Array.isArray(state.purchasePriceHistory)?state.purchasePriceHistory:[];state.purchasePriceHistory.push({id:'PPH-'+Date.now(),date:now(),productId:p.id,product:p.name,supplier:p.supplier,unit:p.standardUnit,unitCost:effective,previousCost:oldCost,increasePct:(effective-oldCost)/oldCost*100,source:'MASTER_DATA'})}
+  audit('PRODUCT_EDIT',name+' · '+p.id);try{reconcileInventoryFromPurchases()}catch(e){console.warn('LRX purchase reconciliation after product save',e)}if(!save()){restoreStateSnapshot(snapshot);return}close();render();toast('Producto guardado correctamente; el ID maestro y sus vínculos se conservaron')
+ }catch(e){restoreStateSnapshot(snapshot);toast('No se guardó el producto; conserva la ventana abierta e inténtalo de nuevo.')}
+}"""
+s=s[:save_start]+save_fn+"\n"+s[save_end:]
+del_start=s.index("function deleteProduct(id){")
+del_end=s.index("function supplierRecordById",del_start)
+delete_fn="""function deleteProduct(id){const p=productRecordById(id)||masterProductById(id);if(!p)return toast('No se encontró el producto.');const isMaster=(master.products||[]).some(x=>String(x.id)===String(id)||String(x.id)===String(p.masterId||''));if(!confirm('¿Retirar “'+(p.name||id)+'” del catálogo?'+(isMaster?' La ficha y sus vínculos históricos se conservarán.':'')))return;const snapshot=JSON.stringify(state);if(isMaster){state.masterHidden=state.masterHidden||{};state.masterHidden.products=Array.isArray(state.masterHidden.products)?state.masterHidden.products:[];const mid=String(p.masterId||p.id);if(!state.masterHidden.products.includes(mid))state.masterHidden.products.push(mid)}else{const used=(state.purchases||[]).some(x=>String(x.productId||'')===String(id))||(state.inventory||[]).some(x=>String(x.productId||'')===String(id))||(state.recipes||[]).some(r=>(r.items||[]).some(i=>String(i.productId||'')===String(id)));if(used)return toast('No se puede retirar: el producto tiene compras, inventario o recetas vinculadas.');state.products=(state.products||[]).filter(x=>String(x.id)!==String(id))}audit('PRODUCT_DELETE',(p.name||id)+' · retirado del catálogo');if(!save()){restoreStateSnapshot(snapshot);return}render();toast('Producto retirado del catálogo; los historiales se conservaron')}"""
+s=s[:del_start]+delete_fn+"\n"+s[del_end:]
+s=s.replace("data-action=\"delete-product\" data-id=\"'+esc(p.id)+'\">Eliminar</button>","data-action=\"delete-product\" data-id=\"'+esc(p.id)+'\">Retirar</button>")
+app.write_text(s)
+html=Path('dist/index.html');h=html.read_text();old_url="app.js?v=2026-12-10-usfoods-invoice-ocr-v3";new_url="app.js?v=2026-12-11-master-product-crud-v1"
+if h.count(old_url)!=1:raise SystemExit('Expected one app.js cache-busting URL.')
+html.write_text(h.replace(old_url,new_url,1))
+print('Enabled supplier-specific duplicates, master override edits and safe master retirement.')
+
 PY
 }
 
