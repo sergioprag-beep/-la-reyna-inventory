@@ -76,8 +76,8 @@ old="products.filter(p=>!q||normMaster(JSON.stringify(p)).includes(q))"
 new="products.filter(p=>catalogSearchMatches(p,q))"
 if s.count(old)!=1:raise SystemExit(f'Expected one ingredient catalog filter, found {s.count(old)}')
 s=s.replace(old,new,1)
-old="const q=String(state[\`_\${type}RecipeQ\`]||'').toLowerCase().trim(),filtered=viewRows.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q));"
-new="const q=normMaster(state[\`_\${type}RecipeQ\`]||''),filtered=viewRows.filter(r=>searchMatches(r,q));"
+old="filtered=viewRows.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q));"
+new="filtered=viewRows.filter(r=>searchMatches(r,q));"
 if s.count(old)!=1:raise SystemExit(f'Expected one recipe/prep row filter, found {s.count(old)}')
 s=s.replace(old,new,1)
 old="searchData=baseRows.map(row=>normalize(JSON.stringify(row))),otherType=type==='prep'?'final':'prep',otherRows=recipeModuleRows(otherType).all,otherSearchData=otherRows.map(row=>normalize(JSON.stringify(row)));"
