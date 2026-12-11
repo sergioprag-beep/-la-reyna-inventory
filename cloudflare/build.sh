@@ -11,7 +11,7 @@ from pathlib import Path
 app=Path('dist/app.js');s=app.read_text()
 old="const APP_VERSION='v637';"
 if s.count(old)!=1:raise SystemExit('Expected one current APP_VERSION before the product CRUD fix.')
-s=s.replace(old,"const APP_VERSION='v641';",1)
+s=s.replace(old,"const APP_VERSION='v642';",1)
 old_codegen="""function nextCatalogCode(){const used=[...(master.products||[]),...(state.products||[])].map(x=>String(x?.id||'')).filter(x=>/^SUP-\\d+$/i.test(x));let max=0;used.forEach(x=>max=Math.max(max,Number(x.split('-')[1])||0));return 'SUP-'+String(max+1).padStart(3,'0')}"""
 new_codegen="""function nextCatalogCode(){const used=masterProducts().flatMap(x=>[x.id,x.code,x.sku,x.itemCode,x.upc,x.barcode,...(x.alternateCodes||[])]).map(x=>String(x||'')).filter(x=>/^SUP-\\d+$/i.test(x));let max=0;used.forEach(x=>max=Math.max(max,Number(x.split('-')[1])||0));return 'SUP-'+String(max+1).padStart(3,'0')}"""
 if s.count(old_codegen)!=1:raise SystemExit(f'Expected one code generator, got {s.count(old_codegen)}')
@@ -45,7 +45,7 @@ old_async_dup=""" const sourceId=String(p.masterId||p.duplicateOf||''),all=maste
  const dup=all.find(x=>String(x.id)!==String(p.id)&&String(x.id)!==String(sourceId)&&((normCode&&[x.code,x.sku,x.itemCode,x.upc,x.barcode,x.id,...(x.alternateCodes||[])].some(v=>normMaster(v)===normCode))||normMaster(x.name)===normName));
  if(dup){restoreStateSnapshot(snapshot);return toast('Producto duplicado: '+(dup.name||dup.id))}"""
 new_async_dup=""" const sourceId=String(p.masterId||p.duplicateOf||''),all=masterProducts(),normCode=normMaster(code),normName=normMaster(name),normSupplier=normMaster(g('prdSupplier')?.value||'');
- const codeDup=all.find(x=>String(x.id)!==String(p.id)&&String(x.id)!==String(sourceId)&&normCode&&[x.code,x.sku,x.itemCode,x.upc,x.barcode,x.id,...(x.alternateCodes||[])].some(v=>normMaster(v)===normCode));
+ const codeDup=all.find(x=>String(x.id)!==String(p.id)&&String(x.id)!==String(sourceId)&&normCode&&[x.code,x.sku,x.itemCode,x.upc,x.barcode,...(x.alternateCodes||[])].some(v=>normMaster(v)===normCode));
  const nameDup=all.find(x=>String(x.id)!==String(p.id)&&String(x.id)!==String(sourceId)&&normMaster(x.name)===normName&&normMaster(x.supplier||'')===normSupplier);
  const dup=codeDup||nameDup;
  if(dup){restoreStateSnapshot(snapshot);return toast(codeDup?'Ese código ya pertenece a '+(dup.name||dup.id):'Ya existe este producto para el proveedor '+(g('prdSupplier')?.value||'sin proveedor')+': '+(dup.name||dup.id))}"""
@@ -57,7 +57,7 @@ delete_fn="""function deleteProduct(id){const p=productRecordById(id)||masterPro
 s=s[:del_start]+delete_fn+"\n"+s[del_end:]
 s=s.replace("data-action=\"delete-product\" data-id=\"'+esc(p.id)+'\">Eliminar</button>","data-action=\"delete-product\" data-id=\"'+esc(p.id)+'\">Retirar</button>")
 app.write_text(s)
-html=Path('dist/index.html');h=html.read_text();old_url="app.js?v=2026-12-10-usfoods-invoice-ocr-v3";new_url="app.js?v=2026-12-11-master-product-crud-v3"
+html=Path('dist/index.html');h=html.read_text();old_url="app.js?v=2026-12-10-usfoods-invoice-ocr-v3";new_url="app.js?v=2026-12-11-master-product-crud-v4"
 if h.count(old_url)!=1:raise SystemExit('Expected one app.js cache-busting URL.')
 html.write_text(h.replace(old_url,new_url,1))
 print('Enabled supplier-specific duplicates, master override edits and safe master retirement.')
