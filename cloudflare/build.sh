@@ -11,7 +11,7 @@ from pathlib import Path
 app=Path('dist/app.js');s=app.read_text()
 old="const APP_VERSION='v637';"
 if s.count(old)!=1:raise SystemExit('Expected one current APP_VERSION before the product CRUD fix.')
-s=s.replace(old,"const APP_VERSION='v642';",1)
+s=s.replace(old,"const APP_VERSION='v643';",1)
 old_codegen="""function nextCatalogCode(){const used=[...(master.products||[]),...(state.products||[])].map(x=>String(x?.id||'')).filter(x=>/^SUP-\\d+$/i.test(x));let max=0;used.forEach(x=>max=Math.max(max,Number(x.split('-')[1])||0));return 'SUP-'+String(max+1).padStart(3,'0')}"""
 new_codegen="""function nextCatalogCode(){const used=masterProducts().flatMap(x=>[x.id,x.code,x.sku,x.itemCode,x.upc,x.barcode,...(x.alternateCodes||[])]).map(x=>String(x||'')).filter(x=>/^SUP-\\d+$/i.test(x));let max=0;used.forEach(x=>max=Math.max(max,Number(x.split('-')[1])||0));return 'SUP-'+String(max+1).padStart(3,'0')}"""
 if s.count(old_codegen)!=1:raise SystemExit(f'Expected one code generator, got {s.count(old_codegen)}')
@@ -34,7 +34,7 @@ save_fn="""function saveProduct(id=''){
  let c=packQty>0?packPrice/packQty:packPrice;try{if(packQty>0&&window.LRXCost?.packageUnitCost)c=window.LRXCost.packageUnitCost(packPrice,packQty,packUnit,standardUnit)}catch(e){return toast('No se pudo convertir la unidad seleccionada.')}
  const effective=c/Math.max(.000001,1-waste/100);if(!Number.isFinite(effective))return toast('No se pudo calcular el costo unitario.');const snapshot=JSON.stringify(state),oldCost=Number(p?.cost||p?.standardUnitCost||0);
  try{if(!p){p={id:id||nextCatalogCode(),createdAt:now(),source:'LOCAL'};state.products.push(p)}
-  Object.assign(p,{code,sku:code,barcode,upc:barcode,name,category,supplier,purchaseUnit,packPrice,purchasePrice:packPrice,packQty,packUnit,unit:standardUnit,standardUnit,preMermaUnitCost:c,standardUnitCost:c,cost:effective,finalCost:effective,usableCost:effective,wastePct:waste,yieldFactor:1-waste/100,minQty,maxQty,updatedAt:now()});
+  Object.assign(p,{code,sku:code,barcode,upc:barcode,name,category,supplier,purchaseUnit,packPrice,purchasePrice:packPrice,packQty,packUnit,unit:standardUnit,standardUnit,preMermaUnitCost:c,standardUnitCost:c,cost:c,finalCost:effective,usableCost:effective,wastePct:waste,yieldFactor:1-waste/100,minQty,maxQty,updatedAt:now()});
   if(base){state.masterOverrides=state.masterOverrides||{};state.masterOverrides.products=state.masterOverrides.products||{};state.masterOverrides.products[base.id]={...p,masterId:base.id,source:'EDITADO DESDE MAESTRO',updatedAt:now()}}
   if(oldCost>0&&Math.abs(oldCost-effective)>0.000001){state.purchasePriceHistory=Array.isArray(state.purchasePriceHistory)?state.purchasePriceHistory:[];state.purchasePriceHistory.push({id:'PPH-'+Date.now(),date:now(),productId:p.id,product:p.name,supplier:p.supplier,unit:p.standardUnit,unitCost:effective,previousCost:oldCost,increasePct:(effective-oldCost)/oldCost*100,source:'MASTER_DATA'})}
   audit('PRODUCT_EDIT',name+' · '+p.id);try{reconcileInventoryFromPurchases()}catch(e){console.warn('LRX purchase reconciliation after product save',e)}if(!save()){restoreStateSnapshot(snapshot);return}close();render();toast('Producto guardado correctamente; el ID maestro y sus vínculos se conservaron')
@@ -57,7 +57,7 @@ delete_fn="""function deleteProduct(id){const p=productRecordById(id)||masterPro
 s=s[:del_start]+delete_fn+"\n"+s[del_end:]
 s=s.replace("data-action=\"delete-product\" data-id=\"'+esc(p.id)+'\">Eliminar</button>","data-action=\"delete-product\" data-id=\"'+esc(p.id)+'\">Retirar</button>")
 app.write_text(s)
-html=Path('dist/index.html');h=html.read_text();old_url="app.js?v=2026-12-10-usfoods-invoice-ocr-v3";new_url="app.js?v=2026-12-11-master-product-crud-v4"
+html=Path('dist/index.html');h=html.read_text();old_url="app.js?v=2026-12-10-usfoods-invoice-ocr-v3";new_url="app.js?v=2026-12-11-master-product-crud-v5"
 if h.count(old_url)!=1:raise SystemExit('Expected one app.js cache-busting URL.')
 html.write_text(h.replace(old_url,new_url,1))
 print('Enabled supplier-specific duplicates, master override edits and safe master retirement.')
